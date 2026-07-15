@@ -1,0 +1,1750 @@
+
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Cronograma Macro — Guia de Migração Supabase + Vercel</title>
+<style>
+  :root {
+    --bg: #0f172a;
+    --surface: #1e293b;
+    --surface2: #263348;
+    --border: #334155;
+    --text: #f1f5f9;
+    --text-muted: #94a3b8;
+    --green: #22c55e;
+    --green-bg: #14532d;
+    --blue: #3b82f6;
+    --blue-bg: #1e3a5f;
+    --purple: #a78bfa;
+    --purple-bg: #3b1f6e;
+    --orange: #fb923c;
+    --orange-bg: #7c2d12;
+    --yellow: #fbbf24;
+    --yellow-bg: #713f12;
+    --red: #f87171;
+    --red-bg: #7f1d1d;
+    --accent: #3b82f6;
+    --radius: 8px;
+    --radius-lg: 12px;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); font-size: 14px; line-height: 1.6; }
+
+  .layout { display: flex; min-height: 100vh; }
+
+  /* SIDEBAR */
+  .sidebar { width: 260px; background: var(--surface); border-right: 1px solid var(--border); position: fixed; top: 0; left: 0; height: 100vh; overflow-y: auto; z-index: 100; display: flex; flex-direction: column; }
+  .sidebar-logo { padding: 20px; border-bottom: 1px solid var(--border); }
+  .sidebar-logo-title { font-size: 15px; font-weight: 800; color: var(--blue); display: flex; align-items: center; gap: 8px; }
+  .sidebar-logo-sub { font-size: 11px; color: var(--text-muted); margin-top: 4px; }
+  .sidebar-nav { padding: 12px 0; flex: 1; }
+  .nav-section { padding: 8px 16px 4px; font-size: 10px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 8px 16px; cursor: pointer; font-size: 13px; color: var(--text-muted); transition: all 0.15s; border-left: 3px solid transparent; }
+  .nav-item:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+  .nav-item.active { color: var(--blue); background: rgba(59,130,246,0.1); border-left-color: var(--blue); }
+  .nav-item svg { width: 15px; height: 15px; flex-shrink: 0; }
+  .nav-badge { margin-left: auto; background: var(--blue-bg); color: var(--blue); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
+
+  /* MAIN */
+  .main { margin-left: 260px; flex: 1; padding: 32px; max-width: 1100px; }
+
+  /* SECTIONS */
+  .section { display: none; }
+  .section.active { display: block; }
+
+  /* HERO */
+  .hero { background: linear-gradient(135deg, #1e3a5f 0%, #3b1f6e 100%); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 32px; margin-bottom: 24px; }
+  .hero-title { font-size: 28px; font-weight: 900; margin-bottom: 8px; }
+  .hero-sub { color: var(--text-muted); font-size: 15px; max-width: 600px; }
+  .hero-badges { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+  .badge { display: inline-flex; align-items: center; gap: 5px; padding: 4px 10px; border-radius: 20px; font-size: 12px; font-weight: 600; }
+  .badge-blue { background: var(--blue-bg); color: var(--blue); }
+  .badge-green { background: var(--green-bg); color: var(--green); }
+  .badge-purple { background: var(--purple-bg); color: var(--purple); }
+  .badge-orange { background: var(--orange-bg); color: var(--orange); }
+
+  /* CARDS */
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-lg); padding: 24px; margin-bottom: 20px; }
+  .card-title { font-size: 16px; font-weight: 700; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .card-title svg { width: 18px; height: 18px; }
+  .card-title.green { color: var(--green); }
+  .card-title.blue { color: var(--blue); }
+  .card-title.purple { color: var(--purple); }
+  .card-title.orange { color: var(--orange); }
+  .card-title.yellow { color: var(--yellow); }
+  .card-title.red { color: var(--red); }
+
+  /* STEPS */
+  .steps { display: flex; flex-direction: column; gap: 16px; }
+  .step { display: flex; gap: 16px; }
+  .step-num { width: 32px; height: 32px; border-radius: 50%; background: var(--blue); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 2px; }
+  .step-content { flex: 1; }
+  .step-title { font-weight: 700; font-size: 14px; margin-bottom: 4px; }
+  .step-desc { font-size: 13px; color: var(--text-muted); }
+  .step-desc a { color: var(--blue); text-decoration: none; }
+  .step-desc a:hover { text-decoration: underline; }
+
+  /* CODE BLOCKS */
+  .code-block { background: #0a0f1a; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; font-family: 'Courier New', monospace; font-size: 12px; line-height: 1.7; overflow-x: auto; position: relative; margin: 12px 0; }
+  .code-block pre { white-space: pre; }
+  .code-lang { position: absolute; top: 8px; right: 12px; font-size: 10px; color: var(--text-muted); font-family: sans-serif; text-transform: uppercase; letter-spacing: 1px; }
+  .copy-btn { position: absolute; top: 8px; right: 60px; background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); font-size: 10px; padding: 2px 8px; border-radius: 4px; cursor: pointer; font-family: sans-serif; transition: all 0.15s; }
+  .copy-btn:hover { color: var(--text); background: var(--border); }
+
+  /* SYNTAX HIGHLIGHT */
+  .kw { color: #c792ea; }
+  .str { color: #c3e88d; }
+  .cmt { color: #546e7a; font-style: italic; }
+  .fn { color: #82aaff; }
+  .num { color: #f78c6c; }
+  .type { color: #ffcb6b; }
+  .op { color: #89ddff; }
+  .sql-kw { color: #89ddff; }
+  .sql-type { color: #ffcb6b; }
+  .sql-cmt { color: #546e7a; font-style: italic; }
+  .sql-str { color: #c3e88d; }
+  .sql-fn { color: #82aaff; }
+
+  /* TABLES */
+  .info-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  .info-table th { background: var(--surface2); padding: 10px 12px; text-align: left; font-size: 11px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; border-bottom: 1px solid var(--border); }
+  .info-table td { padding: 10px 12px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .info-table tr:last-child td { border-bottom: none; }
+  .info-table tr:hover td { background: rgba(255,255,255,0.02); }
+
+  /* GRID */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; }
+
+  /* MINI CARDS */
+  .mini-card { background: var(--surface2); border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; }
+  .mini-card-title { font-size: 12px; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 8px; }
+  .mini-card-value { font-size: 20px; font-weight: 800; }
+  .mini-card-value.blue { color: var(--blue); }
+  .mini-card-value.green { color: var(--green); }
+  .mini-card-value.purple { color: var(--purple); }
+  .mini-card-value.orange { color: var(--orange); }
+
+  /* ALERT */
+  .alert { border-radius: var(--radius); padding: 12px 16px; font-size: 13px; margin: 12px 0; display: flex; gap: 10px; align-items: flex-start; }
+  .alert-blue { background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.3); color: #93c5fd; }
+  .alert-yellow { background: rgba(251,191,36,0.1); border: 1px solid rgba(251,191,36,0.3); color: #fde68a; }
+  .alert-green { background: rgba(34,197,94,0.1); border: 1px solid rgba(34,197,94,0.3); color: #86efac; }
+  .alert-red { background: rgba(248,113,113,0.1); border: 1px solid rgba(248,113,113,0.3); color: #fca5a5; }
+  .alert svg { width: 16px; height: 16px; flex-shrink: 0; margin-top: 1px; }
+
+  /* FILE TREE */
+  .file-tree { background: #0a0f1a; border: 1px solid var(--border); border-radius: var(--radius); padding: 16px; font-family: monospace; font-size: 12px; line-height: 2; }
+  .ft-dir { color: var(--blue); font-weight: 700; }
+  .ft-file { color: var(--text-muted); }
+  .ft-file.important { color: var(--green); }
+  .ft-file.config { color: var(--yellow); }
+  .ft-indent { padding-left: 20px; }
+  .ft-indent2 { padding-left: 40px; }
+  .ft-indent3 { padding-left: 60px; }
+
+  /* PERMISSION TABLE */
+  .perm-yes { color: var(--green); font-weight: 700; }
+  .perm-no { color: var(--red); font-weight: 700; }
+
+  /* SECTION HEADER */
+  .section-header { margin-bottom: 24px; }
+  .section-header h1 { font-size: 22px; font-weight: 800; margin-bottom: 6px; }
+  .section-header p { color: var(--text-muted); font-size: 14px; }
+
+  /* DIVIDER */
+  .divider { border: none; border-top: 1px solid var(--border); margin: 24px 0; }
+
+  /* TAG */
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 700; font-family: monospace; }
+  .tag-blue { background: var(--blue-bg); color: var(--blue); }
+  .tag-green { background: var(--green-bg); color: var(--green); }
+  .tag-purple { background: var(--purple-bg); color: var(--purple); }
+  .tag-orange { background: var(--orange-bg); color: var(--orange); }
+  .tag-yellow { background: var(--yellow-bg); color: var(--yellow); }
+
+  /* SCROLLBAR */
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+
+  @media (max-width: 900px) {
+    .sidebar { width: 220px; }
+    .main { margin-left: 220px; padding: 20px; }
+    .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 640px) {
+    .sidebar { display: none; }
+    .main { margin-left: 0; }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="sidebar-logo">
+    <div class="sidebar-logo-title">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="width:18px;height:18px"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+      Cronograma Macro
+    </div>
+    <div class="sidebar-logo-sub">Guia de Migração Completo</div>
+  </div>
+  <div class="sidebar-nav">
+    <div class="nav-section">Visão Geral</div>
+    <div class="nav-item active" onclick="showSection('overview')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></svg>
+      Introdução
+    </div>
+    <div class="nav-item" onclick="showSection('estrutura')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 01-2 2H4a2 2 0 01-2-2V5a2 2 0 012-2h5l2 3h9a2 2 0 012 2z"/></svg>
+      Estrutura do Projeto
+    </div>
+    <div class="nav-section">Banco de Dados</div>
+    <div class="nav-item" onclick="showSection('sql')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><ellipse cx="12" cy="5" rx="9" ry="3"/><path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3"/><path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5"/></svg>
+      SQL — Tabelas
+      <span class="nav-badge">8</span>
+    </div>
+    <div class="nav-item" onclick="showSection('rls')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0110 0v4"/></svg>
+      Segurança RLS
+    </div>
+    <div class="nav-item" onclick="showSection('seed')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      Dados Iniciais
+    </div>
+    <div class="nav-section">Código</div>
+    <div class="nav-item" onclick="showSection('config')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.07 4.93l-1.41 1.41M4.93 4.93l1.41 1.41M4.93 19.07l1.41-1.41M19.07 19.07l-1.41-1.41M12 2v2M12 20v2M2 12h2M20 12h2"/></svg>
+      Configuração
+    </div>
+    <div class="nav-item" onclick="showSection('services')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+      Services / API
+    </div>
+    <div class="nav-item" onclick="showSection('auth')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+      Autenticação
+    </div>
+    <div class="nav-item" onclick="showSection('realtime')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      Tempo Real
+    </div>
+    <div class="nav-section">Deploy</div>
+    <div class="nav-item" onclick="showSection('deploy')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 014-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 01-4 4H3"/></svg>
+      Deploy Vercel
+    </div>
+    <div class="nav-item" onclick="showSection('permissoes')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87"/><path d="M16 3.13a4 4 0 010 7.75"/></svg>
+      Permissões
+    </div>
+    <div class="nav-item" onclick="showSection('readme')">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      README.md
+    </div>
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+<!-- ===== OVERVIEW ===== -->
+<section class="section active" id="section-overview">
+  <div class="hero">
+    <div class="hero-title">🚀 Migração para Supabase + Vercel</div>
+    <div class="hero-sub">Guia completo para transformar o Cronograma Macro em uma aplicação web colaborativa, com banco de dados em nuvem, autenticação, tempo real e deploy automatizado.</div>
+    <div class="hero-badges">
+      <span class="badge badge-blue">⚡ Vite + ES Modules</span>
+      <span class="badge badge-green">🗄️ Supabase PostgreSQL</span>
+      <span class="badge badge-purple">🔐 Supabase Auth</span>
+      <span class="badge badge-orange">▲ Vercel Deploy</span>
+    </div>
+  </div>
+
+  <div class="grid-3" style="margin-bottom:20px">
+    <div class="mini-card">
+      <div class="mini-card-title">Tabelas SQL</div>
+      <div class="mini-card-value blue">8</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">Políticas RLS</div>
+      <div class="mini-card-value green">12+</div>
+    </div>
+    <div class="mini-card">
+      <div class="mini-card-title">Níveis de Acesso</div>
+      <div class="mini-card-value purple">2</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+      O que será migrado
+    </div>
+    <table class="info-table">
+      <thead><tr><th>Funcionalidade</th><th>Antes (LocalStorage)</th><th>Depois (Supabase)</th></tr></thead>
+      <tbody>
+        <tr><td>Obras / Cronogramas</td><td>JSON no navegador</td><td>Tabela <span class="tag tag-blue">obras</span></td></tr>
+        <tr><td>Disciplinas</td><td>Array aninhado</td><td>Tabela <span class="tag tag-blue">disciplinas</span></td></tr>
+        <tr><td>Revisões</td><td>Campo numérico</td><td>Tabela <span class="tag tag-blue">revisoes</span></td></tr>
+        <tr><td>Histórico</td><td>Array aninhado</td><td>Tabela <span class="tag tag-blue">historico</span></td></tr>
+        <tr><td>Cronogramas Gravados</td><td>JSON no navegador</td><td>Tabela <span class="tag tag-blue">cronogramas_gravados</span></td></tr>
+        <tr><td>Usuários</td><td>Não existia</td><td>Supabase Auth + tabela <span class="tag tag-blue">perfis</span></td></tr>
+        <tr><td>Configurações</td><td>Não existia</td><td>Tabela <span class="tag tag-blue">configuracoes</span></td></tr>
+        <tr><td>Tempo Real</td><td>Não existia</td><td>Supabase Realtime Channels</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title green">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 01-2 2H5a2 2 0 01-2-2V5a2 2 0 012-2h11"/></svg>
+      Checklist de Pré-requisitos
+    </div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Conta no Supabase</div>
+          <div class="step-desc">Acesse <a href="https://supabase.com" target="_blank">supabase.com</a> e crie uma conta gratuita. Crie um novo projeto e anote a URL e a chave anon.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Conta no Vercel</div>
+          <div class="step-desc">Acesse <a href="https://vercel.com" target="_blank">vercel.com</a> e conecte com sua conta GitHub.</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Node.js 18+ instalado</div>
+          <div class="step-desc">Necessário para rodar o Vite localmente. Verifique com <code style="background:var(--surface2);padding:1px 5px;border-radius:3px">node -v</code></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">Git configurado</div>
+          <div class="step-desc">O projeto será versionado no GitHub e conectado ao Vercel para deploy automático.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== ESTRUTURA ===== -->
+<section class="section" id="section-estrutura">
+  <div class="section-header">
+    <h1>📁 Estrutura do Projeto</h1>
+    <p>Organização modular com Vite, separando responsabilidades por camadas.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">Árvore de Arquivos</div>
+    <div class="file-tree">
+<span class="ft-dir">cronograma-macro/</span>
+├── <span class="ft-file config">.env.local</span>                    <span class="ft-file">← variáveis de ambiente (não commitar)</span>
+├── <span class="ft-file config">.env.example</span>                  <span class="ft-file">← modelo das variáveis</span>
+├── <span class="ft-file config">.gitignore</span>
+├── <span class="ft-file config">package.json</span>
+├── <span class="ft-file config">vite.config.js</span>
+├── <span class="ft-file config">vercel.json</span>
+├── <span class="ft-file important">README.md</span>
+├── <span class="ft-dir">public/</span>
+│   └── <span class="ft-file">favicon.svg</span>
+└── <span class="ft-dir">src/</span>
+    ├── <span class="ft-file important">main.js</span>                  <span class="ft-file">← entry point</span>
+    ├── <span class="ft-file important">app.js</span>                   <span class="ft-file">← inicialização e roteamento</span>
+    ├── <span class="ft-file">style.css</span>                 <span class="ft-file">← estilos globais</span>
+    ├── <span class="ft-dir">supabase/</span>
+    │   └── <span class="ft-file important">client.js</span>            <span class="ft-file">← instância do Supabase</span>
+    ├── <span class="ft-dir">services/</span>
+    │   ├── <span class="ft-file important">obras.service.js</span>     <span class="ft-file">← CRUD de obras</span>
+    │   ├── <span class="ft-file important">disciplinas.service.js</span>
+    │   ├── <span class="ft-file important">historico.service.js</span>
+    │   ├── <span class="ft-file important">gravados.service.js</span>
+    │   ├── <span class="ft-file important">auth.service.js</span>      <span class="ft-file">← login/logout/sessão</span>
+    │   └── <span class="ft-file important">realtime.service.js</span>  <span class="ft-file">← subscriptions</span>
+    ├── <span class="ft-dir">pages/</span>
+    │   ├── <span class="ft-file">login.page.js</span>
+    │   ├── <span class="ft-file">home.page.js</span>
+    │   ├── <span class="ft-file">obra.page.js</span>
+    │   └── <span class="ft-file">gravados.page.js</span>
+    ├── <span class="ft-dir">components/</span>
+    │   ├── <span class="ft-file">topbar.component.js</span>
+    │   ├── <span class="ft-file">modal.component.js</span>
+    │   ├── <span class="ft-file">toast.component.js</span>
+    │   ├── <span class="ft-file">table.component.js</span>
+    │   └── <span class="ft-file">dashboard.component.js</span>
+    └── <span class="ft-dir">utils/</span>
+        ├── <span class="ft-file">dates.js</span>
+        ├── <span class="ft-file">stats.js</span>
+        └── <span class="ft-file">pdf.js</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title yellow">package.json</div>
+    <div class="code-block">
+      <span class="code-lang">JSON</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre>{
+  <span class="str">"name"</span>: <span class="str">"cronograma-macro"</span>,
+  <span class="str">"version"</span>: <span class="str">"1.0.0"</span>,
+  <span class="str">"type"</span>: <span class="str">"module"</span>,
+  <span class="str">"scripts"</span>: {
+    <span class="str">"dev"</span>: <span class="str">"vite"</span>,
+    <span class="str">"build"</span>: <span class="str">"vite build"</span>,
+    <span class="str">"preview"</span>: <span class="str">"vite preview"</span>
+  },
+  <span class="str">"dependencies"</span>: {
+    <span class="str">"@supabase/supabase-js"</span>: <span class="str">"^2.39.0"</span>
+  },
+  <span class="str">"devDependencies"</span>: {
+    <span class="str">"vite"</span>: <span class="str">"^5.0.0"</span>
+  }
+}</pre>
+    </div>
+  </div>
+
+  <div class="grid-2">
+    <div class="card">
+      <div class="card-title yellow">vite.config.js</div>
+      <div class="code-block">
+        <span class="code-lang">JS</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="kw">import</span> { defineConfig } <span class="kw">from</span> <span class="str">'vite'</span>
+
+<span class="kw">export default</span> <span class="fn">defineConfig</span>({
+  server: {
+    port: <span class="num">3000</span>
+  },
+  build: {
+    outDir: <span class="str">'dist'</span>,
+    sourcemap: <span class="kw">true</span>
+  }
+})</pre>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title yellow">vercel.json</div>
+      <div class="code-block">
+        <span class="code-lang">JSON</span>
+        <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre>{
+  <span class="str">"rewrites"</span>: [
+    {
+      <span class="str">"source"</span>: <span class="str">"/(.*)"</span>,
+      <span class="str">"destination"</span>: <span class="str">"/"</span>
+    }
+  ],
+  <span class="str">"buildCommand"</span>: <span class="str">"npm run build"</span>,
+  <span class="str">"outputDirectory"</span>: <span class="str">"dist"</span>,
+  <span class="str">"framework"</span>: <span class="str">"vite"</span>
+}</pre>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title orange">.env.local (não commitar!)</div>
+    <div class="code-block">
+      <span class="code-lang">ENV</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="cmt"># Obtidos no painel do Supabase → Settings → API</span>
+VITE_SUPABASE_URL=https://xxxxxxxxxxx.supabase.co
+VITE_SUPABASE_ANON_KEY=eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...</pre>
+    </div>
+    <div class="alert alert-yellow">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      <span>Nunca commite o arquivo <strong>.env.local</strong> no Git. Adicione-o ao <strong>.gitignore</strong>. As variáveis de produção são configuradas no painel do Vercel.</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">.gitignore</div>
+    <div class="code-block">
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre>node_modules/
+dist/
+.env.local
+.env.*.local
+*.log
+.DS_Store
+.vscode/</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SQL ===== -->
+<section class="section" id="section-sql">
+  <div class="section-header">
+    <h1>🗄️ SQL — Criação das Tabelas</h1>
+    <p>Execute este script completo no SQL Editor do Supabase (Database → SQL Editor → New Query).</p>
+  </div>
+
+  <div class="alert alert-blue">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>Execute os blocos na ordem apresentada. A extensão <strong>uuid-ossp</strong> já vem habilitada no Supabase por padrão.</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">1. Extensões e Tabela de Perfis</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-cmt">-- Habilitar extensão UUID</span>
+<span class="sql-kw">CREATE EXTENSION IF NOT EXISTS</span> <span class="sql-str">"uuid-ossp"</span>;
+
+<span class="sql-cmt">-- Tabela de perfis de usuários (complementa auth.users)</span>
+<span class="sql-kw">CREATE TABLE</span> perfis (
+  id          <span class="sql-type">UUID</span> <span class="sql-kw">PRIMARY KEY REFERENCES</span> auth.users(id) <span class="sql-kw">ON DELETE CASCADE</span>,
+  nome        <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL</span>,
+  email       <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL UNIQUE</span>,
+  role        <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="sql-str">'usuario'</span>
+                <span class="sql-kw">CHECK</span> (role <span class="sql-kw">IN</span> (<span class="sql-str">'admin'</span>, <span class="sql-str">'usuario'</span>)),
+  ativo       <span class="sql-type">BOOLEAN</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="sql-kw">TRUE</span>,
+  criado_em   <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>(),
+  atualizado_em <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>()
+);
+
+<span class="sql-cmt">-- Trigger: criar perfil automaticamente ao registrar usuário</span>
+<span class="sql-kw">CREATE OR REPLACE FUNCTION</span> <span class="sql-fn">handle_new_user</span>()
+<span class="sql-kw">RETURNS TRIGGER AS</span> $$
+<span class="sql-kw">BEGIN</span>
+  <span class="sql-kw">INSERT INTO</span> perfis (id, nome, email, role)
+  <span class="sql-kw">VALUES</span> (
+    NEW.id,
+    <span class="sql-fn">COALESCE</span>(NEW.raw_user_meta_data->>><span class="sql-str">'nome'</span>, <span class="sql-str">'Usuário'</span>),
+    NEW.email,
+    <span class="sql-fn">COALESCE</span>(NEW.raw_user_meta_data->>><span class="sql-str">'role'</span>, <span class="sql-str">'usuario'</span>)
+  );
+  <span class="sql-kw">RETURN</span> NEW;
+<span class="sql-kw">END</span>;
+$$ <span class="sql-kw">LANGUAGE</span> plpgsql <span class="sql-kw">SECURITY DEFINER</span>;
+
+<span class="sql-kw">CREATE TRIGGER</span> on_auth_user_created
+  <span class="sql-kw">AFTER INSERT ON</span> auth.users
+  <span class="sql-kw">FOR EACH ROW EXECUTE FUNCTION</span> <span class="sql-fn">handle_new_user</span>();</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">2. Tabela de Obras</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-kw">CREATE TABLE</span> obras (
+  id                      <span class="sql-type">UUID</span> <span class="sql-kw">PRIMARY KEY DEFAULT</span> <span class="sql-fn">uuid_generate_v4</span>(),
+  nome                    <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL</span>,
+  codigo                  <span class="sql-type">TEXT</span>,
+  cliente                 <span class="sql-type">TEXT</span>,
+  responsavel             <span class="sql-type">TEXT</span>,
+  inicio                  <span class="sql-type">DATE</span>,
+  observacoes             <span class="sql-type">TEXT</span>,
+  ultima_atualizacao_manual <span class="sql-type">TIMESTAMPTZ</span>,
+  criado_por              <span class="sql-type">UUID</span> <span class="sql-kw">REFERENCES</span> perfis(id),
+  criado_em               <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>(),
+  atualizado_em           <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>(),
+  ativo                   <span class="sql-type">BOOLEAN</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="sql-kw">TRUE</span>
+);
+
+<span class="sql-kw">CREATE INDEX</span> idx_obras_ativo <span class="sql-kw">ON</span> obras(ativo);
+<span class="sql-kw">CREATE INDEX</span> idx_obras_criado_por <span class="sql-kw">ON</span> obras(criado_por);</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">3. Tabela de Disciplinas</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-kw">CREATE TABLE</span> disciplinas (
+  id            <span class="sql-type">UUID</span> <span class="sql-kw">PRIMARY KEY DEFAULT</span> <span class="sql-fn">uuid_generate_v4</span>(),
+  obra_id       <span class="sql-type">UUID</span> <span class="sql-kw">NOT NULL REFERENCES</span> obras(id) <span class="sql-kw">ON DELETE CASCADE</span>,
+  sigla         <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL</span>,
+  disciplina    <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL</span>,
+  status        <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="sql-str">'Em Desenvolvimento'</span>
+                  <span class="sql-kw">CHECK</span> (status <span class="sql-kw">IN</span> (
+                    <span class="sql-str">'Em Desenvolvimento'</span>,
+                    <span class="sql-str">'Em Revisão'</span>,
+                    <span class="sql-str">'Disponibilizado'</span>,
+                    <span class="sql-str">'N.S.A.'</span>
+                  )),
+  revisoes      <span class="sql-type">INTEGER</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="num">0</span>,
+  data_prevista <span class="sql-type">DATE</span>,
+  observacao    <span class="sql-type">TEXT</span>,
+  ordem         <span class="sql-type">INTEGER</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="num">0</span>,
+  criado_em     <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>(),
+  atualizado_em <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>()
+);
+
+<span class="sql-kw">CREATE INDEX</span> idx_disciplinas_obra_id <span class="sql-kw">ON</span> disciplinas(obra_id);
+<span class="sql-kw">CREATE INDEX</span> idx_disciplinas_status <span class="sql-kw">ON</span> disciplinas(status);
+<span class="sql-kw">CREATE UNIQUE INDEX</span> idx_disciplinas_obra_sigla <span class="sql-kw">ON</span> disciplinas(obra_id, sigla);</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">4. Tabela de Revisões</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-kw">CREATE TABLE</span> revisoes (
+  id             <span class="sql-type">UUID</span> <span class="sql-kw">PRIMARY KEY DEFAULT</span> <span class="sql-fn">uuid_generate_v4</span>(),
+  disciplina_id  <span class="sql-type">UUID</span> <span class="sql-kw">NOT NULL REFERENCES</span> disciplinas(id) <span class="sql-kw">ON DELETE CASCADE</span>,
+  obra_id        <span class="sql-type">UUID</span> <span class="sql-kw">NOT NULL REFERENCES</span> obras(id) <span class="sql-kw">ON DELETE CASCADE</span>,
+  numero         <span class="sql-type">INTEGER</span> <span class="sql-kw">NOT NULL</span>,
+  data_revisao   <span class="sql-type">DATE</span>,
+  motivo         <span class="sql-type">TEXT</span>,
+  usuario_id     <span class="sql-type">UUID</span> <span class="sql-kw">REFERENCES</span> perfis(id),
+  criado_em      <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>()
+);
+
+<span class="sql-kw">CREATE INDEX</span> idx_revisoes_disciplina_id <span class="sql-kw">ON</span> revisoes(disciplina_id);
+<span class="sql-kw">CREATE INDEX</span> idx_revisoes_obra_id <span class="sql-kw">ON</span> revisoes(obra_id);</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">5. Tabela de Histórico</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-kw">CREATE TABLE</span> historico (
+  id             <span class="sql-type">UUID</span> <span class="sql-kw">PRIMARY KEY DEFAULT</span> <span class="sql-fn">uuid_generate_v4</span>(),
+  obra_id        <span class="sql-type">UUID</span> <span class="sql-kw">NOT NULL REFERENCES</span> obras(id) <span class="sql-kw">ON DELETE CASCADE</span>,
+  disciplina_id  <span class="sql-type">UUID</span> <span class="sql-kw">REFERENCES</span> disciplinas(id) <span class="sql-kw">ON DELETE SET NULL</span>,
+  usuario_id     <span class="sql-type">UUID</span> <span class="sql-kw">REFERENCES</span> perfis(id),
+  usuario_nome   <span class="sql-type">TEXT</span>,
+  campo          <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL</span>,
+  valor_anterior <span class="sql-type">TEXT</span>,
+  valor_novo     <span class="sql-type">TEXT</span>,
+  motivo         <span class="sql-type">TEXT</span>,
+  criado_em      <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>()
+);
+
+<span class="sql-kw">CREATE INDEX</span> idx_historico_obra_id <span class="sql-kw">ON</span> historico(obra_id);
+<span class="sql-kw">CREATE INDEX</span> idx_historico_criado_em <span class="sql-kw">ON</span> historico(criado_em <span class="sql-kw">DESC</span>);
+<span class="sql-kw">CREATE INDEX</span> idx_historico_usuario_id <span class="sql-kw">ON</span> historico(usuario_id);</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">6. Tabela de Cronogramas Gravados</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-kw">CREATE TABLE</span> cronogramas_gravados (
+  id                        <span class="sql-type">UUID</span> <span class="sql-kw">PRIMARY KEY DEFAULT</span> <span class="sql-fn">uuid_generate_v4</span>(),
+  obra_id                   <span class="sql-type">UUID</span> <span class="sql-kw">REFERENCES</span> obras(id) <span class="sql-kw">ON DELETE SET NULL</span>,
+  obra_nome                 <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL</span>,
+  obra_codigo               <span class="sql-type">TEXT</span>,
+  obra_cliente              <span class="sql-type">TEXT</span>,
+  mes_num                   <span class="sql-type">INTEGER</span> <span class="sql-kw">NOT NULL CHECK</span> (mes_num <span class="sql-kw">BETWEEN</span> <span class="num">1</span> <span class="sql-kw">AND</span> <span class="num">12</span>),
+  mes_nome                  <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL</span>,
+  ano                       <span class="sql-type">INTEGER</span> <span class="sql-kw">NOT NULL</span>,
+  mes_ano                   <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL</span>,
+  data_gravacao             <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>(),
+  responsavel               <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL</span>,
+  responsavel_id            <span class="sql-type">UUID</span> <span class="sql-kw">REFERENCES</span> perfis(id),
+  observacoes               <span class="sql-type">TEXT</span>,
+  total_disciplinas         <span class="sql-type">INTEGER</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="num">0</span>,
+  total_revisoes            <span class="sql-type">INTEGER</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="num">0</span>,
+  ultima_atualizacao_manual <span class="sql-type">TIMESTAMPTZ</span>,
+  snapshot_disciplinas      <span class="sql-type">JSONB</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="sql-str">'[]'</span>,
+  stats                     <span class="sql-type">JSONB</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="sql-str">'{}'</span>,
+  somente_leitura           <span class="sql-type">BOOLEAN</span> <span class="sql-kw">NOT NULL DEFAULT</span> <span class="sql-kw">TRUE</span>
+);
+
+<span class="sql-kw">CREATE INDEX</span> idx_gravados_obra_id <span class="sql-kw">ON</span> cronogramas_gravados(obra_id);
+<span class="sql-kw">CREATE INDEX</span> idx_gravados_ano_mes <span class="sql-kw">ON</span> cronogramas_gravados(ano, mes_num);
+<span class="sql-kw">CREATE INDEX</span> idx_gravados_data <span class="sql-kw">ON</span> cronogramas_gravados(data_gravacao <span class="sql-kw">DESC</span>);</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">7. Tabela de Configurações</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-kw">CREATE TABLE</span> configuracoes (
+  id         <span class="sql-type">UUID</span> <span class="sql-kw">PRIMARY KEY DEFAULT</span> <span class="sql-fn">uuid_generate_v4</span>(),
+  chave      <span class="sql-type">TEXT</span> <span class="sql-kw">NOT NULL UNIQUE</span>,
+  valor      <span class="sql-type">JSONB</span>,
+  descricao  <span class="sql-type">TEXT</span>,
+  criado_em  <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>(),
+  atualizado_em <span class="sql-type">TIMESTAMPTZ</span> <span class="sql-kw">NOT NULL DEFAULT NOW</span>()
+);
+
+<span class="sql-cmt">-- Trigger para atualizar atualizado_em automaticamente</span>
+<span class="sql-kw">CREATE OR REPLACE FUNCTION</span> <span class="sql-fn">update_updated_at</span>()
+<span class="sql-kw">RETURNS TRIGGER AS</span> $$
+<span class="sql-kw">BEGIN</span>
+  NEW.atualizado_em = NOW();
+  <span class="sql-kw">RETURN</span> NEW;
+<span class="sql-kw">END</span>;
+$$ <span class="sql-kw">LANGUAGE</span> plpgsql;
+
+<span class="sql-cmt">-- Aplicar trigger nas tabelas principais</span>
+<span class="sql-kw">CREATE TRIGGER</span> trg_obras_updated_at
+  <span class="sql-kw">BEFORE UPDATE ON</span> obras
+  <span class="sql-kw">FOR EACH ROW EXECUTE FUNCTION</span> <span class="sql-fn">update_updated_at</span>();
+
+<span class="sql-kw">CREATE TRIGGER</span> trg_disciplinas_updated_at
+  <span class="sql-kw">BEFORE UPDATE ON</span> disciplinas
+  <span class="sql-kw">FOR EACH ROW EXECUTE FUNCTION</span> <span class="sql-fn">update_updated_at</span>();
+
+<span class="sql-kw">CREATE TRIGGER</span> trg_perfis_updated_at
+  <span class="sql-kw">BEFORE UPDATE ON</span> perfis
+  <span class="sql-kw">FOR EACH ROW EXECUTE FUNCTION</span> <span class="sql-fn">update_updated_at</span>();</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== RLS ===== -->
+<section class="section" id="section-rls">
+  <div class="section-header">
+    <h1>🔐 Row Level Security (RLS)</h1>
+    <p>Políticas de segurança que garantem que cada usuário acesse apenas o que tem permissão.</p>
+  </div>
+
+  <div class="alert alert-red">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <span>Execute este bloco APÓS criar todas as tabelas. O RLS bloqueia todo acesso por padrão — as políticas abaixo liberam apenas o necessário.</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title red">Script Completo de RLS</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-cmt">-- ============================================
+-- HABILITAR RLS EM TODAS AS TABELAS
+-- ============================================</span>
+<span class="sql-kw">ALTER TABLE</span> perfis <span class="sql-kw">ENABLE ROW LEVEL SECURITY</span>;
+<span class="sql-kw">ALTER TABLE</span> obras <span class="sql-kw">ENABLE ROW LEVEL SECURITY</span>;
+<span class="sql-kw">ALTER TABLE</span> disciplinas <span class="sql-kw">ENABLE ROW LEVEL SECURITY</span>;
+<span class="sql-kw">ALTER TABLE</span> revisoes <span class="sql-kw">ENABLE ROW LEVEL SECURITY</span>;
+<span class="sql-kw">ALTER TABLE</span> historico <span class="sql-kw">ENABLE ROW LEVEL SECURITY</span>;
+<span class="sql-kw">ALTER TABLE</span> cronogramas_gravados <span class="sql-kw">ENABLE ROW LEVEL SECURITY</span>;
+<span class="sql-kw">ALTER TABLE</span> configuracoes <span class="sql-kw">ENABLE ROW LEVEL SECURITY</span>;
+
+<span class="sql-cmt">-- ============================================
+-- FUNÇÃO AUXILIAR: verificar se é admin
+-- ============================================</span>
+<span class="sql-kw">CREATE OR REPLACE FUNCTION</span> <span class="sql-fn">is_admin</span>()
+<span class="sql-kw">RETURNS BOOLEAN AS</span> $$
+  <span class="sql-kw">SELECT EXISTS</span> (
+    <span class="sql-kw">SELECT</span> <span class="num">1</span> <span class="sql-kw">FROM</span> perfis
+    <span class="sql-kw">WHERE</span> id = <span class="sql-fn">auth.uid</span>() <span class="sql-kw">AND</span> role = <span class="sql-str">'admin'</span>
+  );
+$$ <span class="sql-kw">LANGUAGE</span> sql <span class="sql-kw">SECURITY DEFINER STABLE</span>;
+
+<span class="sql-cmt">-- ============================================
+-- POLÍTICAS: PERFIS
+-- ============================================</span>
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Usuário vê próprio perfil"</span>
+  <span class="sql-kw">ON</span> perfis <span class="sql-kw">FOR SELECT</span>
+  <span class="sql-kw">USING</span> (id = <span class="sql-fn">auth.uid</span>() <span class="sql-kw">OR</span> <span class="sql-fn">is_admin</span>());
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Admin gerencia perfis"</span>
+  <span class="sql-kw">ON</span> perfis <span class="sql-kw">FOR ALL</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">is_admin</span>());
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Usuário atualiza próprio perfil"</span>
+  <span class="sql-kw">ON</span> perfis <span class="sql-kw">FOR UPDATE</span>
+  <span class="sql-kw">USING</span> (id = <span class="sql-fn">auth.uid</span>());
+
+<span class="sql-cmt">-- ============================================
+-- POLÍTICAS: OBRAS
+-- ============================================</span>
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Usuários autenticados veem obras ativas"</span>
+  <span class="sql-kw">ON</span> obras <span class="sql-kw">FOR SELECT</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">auth.uid</span>() <span class="sql-kw">IS NOT NULL AND</span> ativo = <span class="sql-kw">TRUE</span>);
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Admin cria obras"</span>
+  <span class="sql-kw">ON</span> obras <span class="sql-kw">FOR INSERT</span>
+  <span class="sql-kw">WITH CHECK</span> (<span class="sql-fn">is_admin</span>());
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Admin edita qualquer obra"</span>
+  <span class="sql-kw">ON</span> obras <span class="sql-kw">FOR UPDATE</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">is_admin</span>());
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Admin exclui obras"</span>
+  <span class="sql-kw">ON</span> obras <span class="sql-kw">FOR DELETE</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">is_admin</span>());
+
+<span class="sql-cmt">-- ============================================
+-- POLÍTICAS: DISCIPLINAS
+-- ============================================</span>
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Autenticados veem disciplinas"</span>
+  <span class="sql-kw">ON</span> disciplinas <span class="sql-kw">FOR SELECT</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">auth.uid</span>() <span class="sql-kw">IS NOT NULL</span>);
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Autenticados editam disciplinas"</span>
+  <span class="sql-kw">ON</span> disciplinas <span class="sql-kw">FOR UPDATE</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">auth.uid</span>() <span class="sql-kw">IS NOT NULL</span>);
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Admin insere disciplinas"</span>
+  <span class="sql-kw">ON</span> disciplinas <span class="sql-kw">FOR INSERT</span>
+  <span class="sql-kw">WITH CHECK</span> (<span class="sql-fn">is_admin</span>());
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Admin exclui disciplinas"</span>
+  <span class="sql-kw">ON</span> disciplinas <span class="sql-kw">FOR DELETE</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">is_admin</span>());
+
+<span class="sql-cmt">-- ============================================
+-- POLÍTICAS: HISTÓRICO
+-- ============================================</span>
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Autenticados veem histórico"</span>
+  <span class="sql-kw">ON</span> historico <span class="sql-kw">FOR SELECT</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">auth.uid</span>() <span class="sql-kw">IS NOT NULL</span>);
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Autenticados inserem histórico"</span>
+  <span class="sql-kw">ON</span> historico <span class="sql-kw">FOR INSERT</span>
+  <span class="sql-kw">WITH CHECK</span> (<span class="sql-fn">auth.uid</span>() <span class="sql-kw">IS NOT NULL</span>);
+
+<span class="sql-cmt">-- ============================================
+-- POLÍTICAS: CRONOGRAMAS GRAVADOS
+-- ============================================</span>
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Autenticados veem gravados"</span>
+  <span class="sql-kw">ON</span> cronogramas_gravados <span class="sql-kw">FOR SELECT</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">auth.uid</span>() <span class="sql-kw">IS NOT NULL</span>);
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Admin grava cronogramas"</span>
+  <span class="sql-kw">ON</span> cronogramas_gravados <span class="sql-kw">FOR INSERT</span>
+  <span class="sql-kw">WITH CHECK</span> (<span class="sql-fn">is_admin</span>());
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Admin exclui gravados"</span>
+  <span class="sql-kw">ON</span> cronogramas_gravados <span class="sql-kw">FOR DELETE</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">is_admin</span>());
+
+<span class="sql-cmt">-- ============================================
+-- POLÍTICAS: CONFIGURAÇÕES
+-- ============================================</span>
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Autenticados veem configurações"</span>
+  <span class="sql-kw">ON</span> configuracoes <span class="sql-kw">FOR SELECT</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">auth.uid</span>() <span class="sql-kw">IS NOT NULL</span>);
+
+<span class="sql-kw">CREATE POLICY</span> <span class="sql-str">"Admin gerencia configurações"</span>
+  <span class="sql-kw">ON</span> configuracoes <span class="sql-kw">FOR ALL</span>
+  <span class="sql-kw">USING</span> (<span class="sql-fn">is_admin</span>());</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SEED ===== -->
+<section class="section" id="section-seed">
+  <div class="section-header">
+    <h1>🌱 Dados Iniciais (Seed)</h1>
+    <p>Insira o primeiro administrador e as configurações padrão após criar as tabelas.</p>
+  </div>
+
+  <div class="alert alert-blue">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>Primeiro crie o usuário admin pelo painel do Supabase em <strong>Authentication → Users → Invite User</strong>. Depois execute o SQL abaixo para promovê-lo a admin.</span>
+  </div>
+
+  <div class="card">
+    <div class="card-title green">Promover usuário a Admin</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-cmt">-- Substitua pelo e-mail do administrador</span>
+<span class="sql-kw">UPDATE</span> perfis
+<span class="sql-kw">SET</span> role = <span class="sql-str">'admin'</span>, nome = <span class="sql-str">'Administrador'</span>
+<span class="sql-kw">WHERE</span> email = <span class="sql-str">'admin@suaempresa.com.br'</span>;</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title green">Configurações Padrão do Sistema</div>
+    <div class="code-block">
+      <span class="code-lang">SQL</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="sql-kw">INSERT INTO</span> configuracoes (chave, valor, descricao) <span class="sql-kw">VALUES</span>
+  (<span class="sql-str">'disciplinas_padrao'</span>, <span class="sql-str">'[
+    {"sigla":"TOP","disciplina":"Projetos de Topografia","ordem":1},
+    {"sigla":"TER","disciplina":"Projetos de Terraplanagem","ordem":2},
+    {"sigla":"PAV","disciplina":"Projetos de Pavimentação","ordem":3},
+    {"sigla":"PLA","disciplina":"Projetos de Platôs","ordem":4},
+    {"sigla":"DRE","disciplina":"Projetos de Drenagem","ordem":5},
+    {"sigla":"SAA","disciplina":"Projetos de Sistema de Abastecimento de Água","ordem":6},
+    {"sigla":"SES","disciplina":"Projetos de Sistema de Esgotamento Sanitário","ordem":7},
+    {"sigla":"CTV","disciplina":"Projetos de Circuito Fechado de Televisão","ordem":8},
+    {"sigla":"ARP","disciplina":"Projetos de Arrimos Praças","ordem":9},
+    {"sigla":"URB","disciplina":"Projetos de Urbanismo","ordem":10},
+    {"sigla":"MUR","disciplina":"Projetos de Muro Perimetral","ordem":11},
+    {"sigla":"FBO","disciplina":"Projetos de Fibra Ótica","ordem":12},
+    {"sigla":"SIN","disciplina":"Projetos de Sinalização","ordem":13},
+    {"sigla":"PIP","disciplina":"Projeto de Iluminação Pública","ordem":14},
+    {"sigla":"PHS","disciplina":"Projetos Hidrossanitário de Praças","ordem":15},
+    {"sigla":"PEL","disciplina":"Projetos Elétrico de Praças","ordem":16},
+    {"sigla":"PIL","disciplina":"Projetos Luminotécnico de Praças","ordem":17},
+    {"sigla":"RDU/RDS","disciplina":"Projetos de Rede Distribuição Elétrica Urbana","ordem":18}
+  ]'</span>::<span class="sql-type">jsonb</span>,
+  <span class="sql-str">'Lista padrão de disciplinas criadas em novas obras'</span>),
+
+  (<span class="sql-str">'sistema_nome'</span>, <span class="sql-str">'"Cronograma Macro"'</span>::<span class="sql-type">jsonb</span>,
+  <span class="sql-str">'Nome do sistema exibido na interface'</span>),
+
+  (<span class="sql-str">'versao'</span>, <span class="sql-str">'"2.0.0"'</span>::<span class="sql-type">jsonb</span>,
+  <span class="sql-str">'Versão atual do sistema'</span>);</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== CONFIG ===== -->
+<section class="section" id="section-config">
+  <div class="section-header">
+    <h1>⚙️ Configuração do Código</h1>
+    <p>Arquivos de configuração e inicialização do cliente Supabase.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">src/supabase/client.js</div>
+    <div class="code-block">
+      <span class="code-lang">JS</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="kw">import</span> { createClient } <span class="kw">from</span> <span class="str">'@supabase/supabase-js'</span>
+
+<span class="kw">const</span> supabaseUrl = <span class="fn">import.meta.env</span>.VITE_SUPABASE_URL
+<span class="kw">const</span> supabaseAnonKey = <span class="fn">import.meta.env</span>.VITE_SUPABASE_ANON_KEY
+
+<span class="kw">if</span> (!supabaseUrl || !supabaseAnonKey) {
+  <span class="kw">throw new</span> <span class="type">Error</span>(
+    <span class="str">'Variáveis VITE_SUPABASE_URL e VITE_SUPABASE_ANON_KEY não configuradas.'</span>
+  )
+}
+
+<span class="kw">export const</span> supabase = <span class="fn">createClient</span>(supabaseUrl, supabaseAnonKey, {
+  auth: {
+    persistSession: <span class="kw">true</span>,
+    autoRefreshToken: <span class="kw">true</span>,
+    detectSessionInUrl: <span class="kw">true</span>
+  },
+  realtime: {
+    params: {
+      eventsPerSecond: <span class="num">10</span>
+    }
+  }
+})</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">src/main.js — Entry Point</div>
+    <div class="code-block">
+      <span class="code-lang">JS</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="kw">import</span> <span class="str">'./style.css'</span>
+<span class="kw">import</span> { initApp } <span class="kw">from</span> <span class="str">'./app.js'</span>
+
+<span class="fn">initApp</span>()</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">src/app.js — Inicialização</div>
+    <div class="code-block">
+      <span class="code-lang">JS</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="kw">import</span> { supabase } <span class="kw">from</span> <span class="str">'./supabase/client.js'</span>
+<span class="kw">import</span> { renderLogin } <span class="kw">from</span> <span class="str">'./pages/login.page.js'</span>
+<span class="kw">import</span> { renderApp } <span class="kw">from</span> <span class="str">'./pages/home.page.js'</span>
+<span class="kw">import</span> { subscribeToChanges } <span class="kw">from</span> <span class="str">'./services/realtime.service.js'</span>
+
+<span class="kw">export async function</span> <span class="fn">initApp</span>() {
+  <span class="cmt">// Verificar sessão ativa</span>
+  <span class="kw">const</span> { data: { session } } = <span class="kw">await</span> supabase.auth.<span class="fn">getSession</span>()
+
+  <span class="kw">if</span> (session) {
+    <span class="kw">await</span> <span class="fn">renderApp</span>(session.user)
+    <span class="fn">subscribeToChanges</span>()
+  } <span class="kw">else</span> {
+    <span class="fn">renderLogin</span>()
+  }
+
+  <span class="cmt">// Listener de mudança de sessão</span>
+  supabase.auth.<span class="fn">onAuthStateChange</span>(<span class="kw">async</span> (event, session) => {
+    <span class="kw">if</span> (event === <span class="str">'SIGNED_IN'</span> && session) {
+      <span class="kw">await</span> <span class="fn">renderApp</span>(session.user)
+      <span class="fn">subscribeToChanges</span>()
+    } <span class="kw">else if</span> (event === <span class="str">'SIGNED_OUT'</span>) {
+      <span class="fn">renderLogin</span>()
+    }
+  })
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== SERVICES ===== -->
+<section class="section" id="section-services">
+  <div class="section-header">
+    <h1>🔌 Services — Camada de API</h1>
+    <p>Funções que substituem o LocalStorage, comunicando diretamente com o Supabase.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">src/services/obras.service.js</div>
+    <div class="code-block">
+      <span class="code-lang">JS</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="kw">import</span> { supabase } <span class="kw">from</span> <span class="str">'../supabase/client.js'</span>
+
+<span class="cmt">/** Buscar todas as obras ativas com disciplinas */</span>
+<span class="kw">export async function</span> <span class="fn">getObras</span>() {
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'obras'</span>)
+    .<span class="fn">select</span>(<span class="str">`
+      *,
+      disciplinas (*)
+    `</span>)
+    .<span class="fn">eq</span>(<span class="str">'ativo'</span>, <span class="kw">true</span>)
+    .<span class="fn">order</span>(<span class="str">'criado_em'</span>, { ascending: <span class="kw">false</span> })
+
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+  <span class="kw">return</span> data
+}
+
+<span class="cmt">/** Criar nova obra com disciplinas padrão */</span>
+<span class="kw">export async function</span> <span class="fn">criarObra</span>(dados, userId) {
+  <span class="cmt">// 1. Buscar disciplinas padrão das configurações</span>
+  <span class="kw">const</span> { data: config } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'configuracoes'</span>)
+    .<span class="fn">select</span>(<span class="str">'valor'</span>)
+    .<span class="fn">eq</span>(<span class="str">'chave'</span>, <span class="str">'disciplinas_padrao'</span>)
+    .<span class="fn">single</span>()
+
+  <span class="kw">const</span> disciplinasPadrao = config?.valor || []
+
+  <span class="cmt">// 2. Criar a obra</span>
+  <span class="kw">const</span> { data: obra, error: obraError } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'obras'</span>)
+    .<span class="fn">insert</span>({
+      nome: dados.nome,
+      codigo: dados.codigo,
+      cliente: dados.cliente,
+      responsavel: dados.responsavel,
+      inicio: dados.inicio,
+      observacoes: dados.observacoes,
+      ultima_atualizacao_manual: <span class="kw">new</span> <span class="type">Date</span>().<span class="fn">toISOString</span>(),
+      criado_por: userId
+    })
+    .<span class="fn">select</span>()
+    .<span class="fn">single</span>()
+
+  <span class="kw">if</span> (obraError) <span class="kw">throw</span> obraError
+
+  <span class="cmt">// 3. Criar disciplinas padrão</span>
+  <span class="kw">const</span> disciplinas = disciplinasPadrao.<span class="fn">map</span>(d => ({
+    obra_id: obra.id,
+    sigla: d.sigla,
+    disciplina: d.disciplina,
+    status: <span class="str">'Em Desenvolvimento'</span>,
+    revisoes: <span class="num">0</span>,
+    ordem: d.ordem
+  }))
+
+  <span class="kw">const</span> { error: discError } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'disciplinas'</span>)
+    .<span class="fn">insert</span>(disciplinas)
+
+  <span class="kw">if</span> (discError) <span class="kw">throw</span> discError
+
+  <span class="kw">return</span> obra
+}
+
+<span class="cmt">/** Atualizar dados da obra */</span>
+<span class="kw">export async function</span> <span class="fn">atualizarObra</span>(obraId, dados) {
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'obras'</span>)
+    .<span class="fn">update</span>({ ...dados, ultima_atualizacao_manual: <span class="kw">new</span> <span class="type">Date</span>().<span class="fn">toISOString</span>() })
+    .<span class="fn">eq</span>(<span class="str">'id'</span>, obraId)
+    .<span class="fn">select</span>()
+    .<span class="fn">single</span>()
+
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+  <span class="kw">return</span> data
+}
+
+<span class="cmt">/** Excluir obra (soft delete) */</span>
+<span class="kw">export async function</span> <span class="fn">excluirObra</span>(obraId) {
+  <span class="kw">const</span> { error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'obras'</span>)
+    .<span class="fn">update</span>({ ativo: <span class="kw">false</span> })
+    .<span class="fn">eq</span>(<span class="str">'id'</span>, obraId)
+
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+}</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">src/services/disciplinas.service.js</div>
+    <div class="code-block">
+      <span class="code-lang">JS</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="kw">import</span> { supabase } <span class="kw">from</span> <span class="str">'../supabase/client.js'</span>
+<span class="kw">import</span> { registrarHistorico } <span class="kw">from</span> <span class="str">'./historico.service.js'</span>
+
+<span class="cmt">/** Atualizar status de uma disciplina */</span>
+<span class="kw">export async function</span> <span class="fn">atualizarStatus</span>(discId, obraId, novoStatus, dadosExtras, userId, userName) {
+  <span class="cmt">// Buscar estado atual</span>
+  <span class="kw">const</span> { data: disc } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'disciplinas'</span>)
+    .<span class="fn">select</span>(<span class="str">'*'</span>)
+    .<span class="fn">eq</span>(<span class="str">'id'</span>, discId)
+    .<span class="fn">single</span>()
+
+  <span class="kw">const</span> statusAnterior = disc.status
+
+  <span class="cmt">// Montar update</span>
+  <span class="kw">const</span> update = {
+    status: novoStatus,
+    ...dadosExtras
+  }
+
+  <span class="cmt">// Se voltou para revisão após disponibilizado, incrementar revisões</span>
+  <span class="kw">if</span> (novoStatus === <span class="str">'Em Revisão'</span> && statusAnterior === <span class="str">'Disponibilizado'</span>) {
+    update.revisoes = (disc.revisoes || <span class="num">0</span>) + <span class="num">1</span>
+  }
+
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'disciplinas'</span>)
+    .<span class="fn">update</span>(update)
+    .<span class="fn">eq</span>(<span class="str">'id'</span>, discId)
+    .<span class="fn">select</span>()
+    .<span class="fn">single</span>()
+
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+
+  <span class="cmt">// Registrar no histórico</span>
+  <span class="kw">await</span> <span class="fn">registrarHistorico</span>({
+    obra_id: obraId,
+    disciplina_id: discId,
+    usuario_id: userId,
+    usuario_nome: userName,
+    campo: <span class="str">'Status'</span>,
+    valor_anterior: statusAnterior,
+    valor_novo: novoStatus,
+    motivo: dadosExtras?.observacao || <span class="str">'Alteração manual'</span>
+  })
+
+  <span class="cmt">// Atualizar ultima_atualizacao_manual da obra</span>
+  <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'obras'</span>)
+    .<span class="fn">update</span>({ ultima_atualizacao_manual: <span class="kw">new</span> <span class="type">Date</span>().<span class="fn">toISOString</span>() })
+    .<span class="fn">eq</span>(<span class="str">'id'</span>, obraId)
+
+  <span class="kw">return</span> data
+}
+
+<span class="cmt">/** Atualizar data prevista */</span>
+<span class="kw">export async function</span> <span class="fn">atualizarData</span>(discId, obraId, novaData, dataAnterior, motivo, userId, userName) {
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'disciplinas'</span>)
+    .<span class="fn">update</span>({ data_prevista: novaData })
+    .<span class="fn">eq</span>(<span class="str">'id'</span>, discId)
+    .<span class="fn">select</span>()
+    .<span class="fn">single</span>()
+
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+
+  <span class="kw">await</span> <span class="fn">registrarHistorico</span>({
+    obra_id: obraId,
+    disciplina_id: discId,
+    usuario_id: userId,
+    usuario_nome: userName,
+    campo: <span class="str">'Data Prevista'</span>,
+    valor_anterior: dataAnterior,
+    valor_novo: novaData,
+    motivo
+  })
+
+  <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'obras'</span>)
+    .<span class="fn">update</span>({ ultima_atualizacao_manual: <span class="kw">new</span> <span class="type">Date</span>().<span class="fn">toISOString</span>() })
+    .<span class="fn">eq</span>(<span class="str">'id'</span>, obraId)
+
+  <span class="kw">return</span> data
+}</pre>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title blue">src/services/historico.service.js</div>
+    <div class="code-block">
+      <span class="code-lang">JS</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="kw">import</span> { supabase } <span class="kw">from</span> <span class="str">'../supabase/client.js'</span>
+
+<span class="kw">export async function</span> <span class="fn">registrarHistorico</span>(entrada) {
+  <span class="kw">const</span> { error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'historico'</span>)
+    .<span class="fn">insert</span>(entrada)
+
+  <span class="kw">if</span> (error) <span class="type">console</span>.<span class="fn">error</span>(<span class="str">'Erro ao registrar histórico:'</span>, error)
+}
+
+<span class="kw">export async function</span> <span class="fn">getHistoricoObra</span>(obraId) {
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'historico'</span>)
+    .<span class="fn">select</span>(<span class="str">'*'</span>)
+    .<span class="fn">eq</span>(<span class="str">'obra_id'</span>, obraId)
+    .<span class="fn">order</span>(<span class="str">'criado_em'</span>, { ascending: <span class="kw">false</span> })
+    .<span class="fn">limit</span>(<span class="num">500</span>)
+
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+  <span class="kw">return</span> data
+}
+
+<span class="kw">export async function</span> <span class="fn">getHistoricoGlobal</span>() {
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'historico'</span>)
+    .<span class="fn">select</span>(<span class="str">`*, obras(nome)`</span>)
+    .<span class="fn">order</span>(<span class="str">'criado_em'</span>, { ascending: <span class="kw">false</span> })
+    .<span class="fn">limit</span>(<span class="num">1000</span>)
+
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+  <span class="kw">return</span> data
+}</pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== AUTH ===== -->
+<section class="section" id="section-auth">
+  <div class="section-header">
+    <h1>👤 Autenticação</h1>
+    <p>Login, logout, sessão e gerenciamento de usuários via Supabase Auth.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title purple">src/services/auth.service.js</div>
+    <div class="code-block">
+      <span class="code-lang">JS</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="kw">import</span> { supabase } <span class="kw">from</span> <span class="str">'../supabase/client.js'</span>
+
+<span class="cmt">/** Login com e-mail e senha */</span>
+<span class="kw">export async function</span> <span class="fn">login</span>(email, senha) {
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase.auth.<span class="fn">signInWithPassword</span>({
+    email,
+    password: senha
+  })
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+  <span class="kw">return</span> data
+}
+
+<span class="cmt">/** Logout */</span>
+<span class="kw">export async function</span> <span class="fn">logout</span>() {
+  <span class="kw">const</span> { error } = <span class="kw">await</span> supabase.auth.<span class="fn">signOut</span>()
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+}
+
+<span class="cmt">/** Obter sessão atual */</span>
+<span class="kw">export async function</span> <span class="fn">getSession</span>() {
+  <span class="kw">const</span> { data: { session } } = <span class="kw">await</span> supabase.auth.<span class="fn">getSession</span>()
+  <span class="kw">return</span> session
+}
+
+<span class="cmt">/** Obter perfil do usuário logado */</span>
+<span class="kw">export async function</span> <span class="fn">getPerfil</span>(userId) {
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'perfis'</span>)
+    .<span class="fn">select</span>(<span class="str">'*'</span>)
+    .<span class="fn">eq</span>(<span class="str">'id'</span>, userId)
+    .<span class="fn">single</span>()
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+  <span class="kw">return</span> data
+}
+
+<span class="cmt">/** Admin: criar novo usuário */</span>
+<span class="kw">export async function</span> <span class="fn">criarUsuario</span>(email, senha, nome, role = <span class="str">'usuario'</span>) {
+  <span class="cmt">// Usar Admin API via Edge Function ou Service Role Key (backend)</span>
+  <span class="cmt">// NUNCA exponha a service_role key no frontend!</span>
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase.functions.<span class="fn">invoke</span>(<span class="str">'criar-usuario'</span>, {
+    body: { email, senha, nome, role }
+  })
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+  <span class="kw">return</span> data
+}
+
+<span class="cmt">/** Verificar se usuário é admin */</span>
+<span class="kw">export async function</span> <span class="fn">isAdmin</span>(userId) {
+  <span class="kw">const</span> perfil = <span class="kw">await</span> <span class="fn">getPerfil</span>(userId)
+  <span class="kw">return</span> perfil?.role === <span class="str">'admin'</span>
+}
+
+<span class="cmt">/** Listar todos os usuários (admin only) */</span>
+<span class="kw">export async function</span> <span class="fn">listarUsuarios</span>() {
+  <span class="kw">const</span> { data, error } = <span class="kw">await</span> supabase
+    .<span class="fn">from</span>(<span class="str">'perfis'</span>)
+    .<span class="fn">select</span>(<span class="str">'*'</span>)
+    .<span class="fn">order</span>(<span class="str">'criado_em'</span>)
+  <span class="kw">if</span> (error) <span class="kw">throw</span> error
+  <span class="kw">return</span> data
+}</pre>
+    </div>
+  </div>
+
+  <div class="alert alert-yellow">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+    <span>Para criar usuários pelo admin, use uma <strong>Supabase Edge Function</strong> com a <code>service_role key</code> configurada como variável de ambiente no servidor — nunca no frontend.</span>
+  </div>
+</section>
+
+<!-- ===== REALTIME ===== -->
+<section class="section" id="section-realtime">
+  <div class="section-header">
+    <h1>⚡ Sincronização em Tempo Real</h1>
+    <p>Quando um usuário altera qualquer dado, todos os outros veem a atualização automaticamente.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title orange">src/services/realtime.service.js</div>
+    <div class="code-block">
+      <span class="code-lang">JS</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="kw">import</span> { supabase } <span class="kw">from</span> <span class="str">'../supabase/client.js'</span>
+
+<span class="kw">let</span> channels = []
+
+<span class="kw">export function</span> <span class="fn">subscribeToChanges</span>(onUpdate) {
+  <span class="cmt">// Canal: obras</span>
+  <span class="kw">const</span> obrasChannel = supabase
+    .<span class="fn">channel</span>(<span class="str">'obras-changes'</span>)
+    .<span class="fn">on</span>(
+      <span class="str">'postgres_changes'</span>,
+      { event: <span class="str">'*'</span>, schema: <span class="str">'public'</span>, table: <span class="str">'obras'</span> },
+      (payload) => {
+        <span class="type">console</span>.<span class="fn">log</span>(<span class="str">'Obra atualizada:'</span>, payload)
+        <span class="kw">if</span> (onUpdate) <span class="fn">onUpdate</span>(<span class="str">'obras'</span>, payload)
+      }
+    )
+    .<span class="fn">subscribe</span>()
+
+  <span class="cmt">// Canal: disciplinas</span>
+  <span class="kw">const</span> discChannel = supabase
+    .<span class="fn">channel</span>(<span class="str">'disciplinas-changes'</span>)
+    .<span class="fn">on</span>(
+      <span class="str">'postgres_changes'</span>,
+      { event: <span class="str">'*'</span>, schema: <span class="str">'public'</span>, table: <span class="str">'disciplinas'</span> },
+      (payload) => {
+        <span class="type">console</span>.<span class="fn">log</span>(<span class="str">'Disciplina atualizada:'</span>, payload)
+        <span class="kw">if</span> (onUpdate) <span class="fn">onUpdate</span>(<span class="str">'disciplinas'</span>, payload)
+      }
+    )
+    .<span class="fn">subscribe</span>()
+
+  <span class="cmt">// Canal: cronogramas gravados</span>
+  <span class="kw">const</span> gravadosChannel = supabase
+    .<span class="fn">channel</span>(<span class="str">'gravados-changes'</span>)
+    .<span class="fn">on</span>(
+      <span class="str">'postgres_changes'</span>,
+      { event: <span class="str">'*'</span>, schema: <span class="str">'public'</span>, table: <span class="str">'cronogramas_gravados'</span> },
+      (payload) => {
+        <span class="kw">if</span> (onUpdate) <span class="fn">onUpdate</span>(<span class="str">'gravados'</span>, payload)
+      }
+    )
+    .<span class="fn">subscribe</span>()
+
+  channels = [obrasChannel, discChannel, gravadosChannel]
+}
+
+<span class="cmt">/** Desinscrever de todos os canais (ao fazer logout) */</span>
+<span class="kw">export function</span> <span class="fn">unsubscribeAll</span>() {
+  channels.<span class="fn">forEach</span>(ch => supabase.<span class="fn">removeChannel</span>(ch))
+  channels = []
+}
+
+<span class="cmt">/** Habilitar Realtime nas tabelas (executar uma vez no Supabase) */</span>
+<span class="cmt">// No painel: Database → Replication → habilitar para obras, disciplinas, cronogramas_gravados</span></pre>
+    </div>
+  </div>
+
+  <div class="alert alert-blue">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+    <span>No painel do Supabase, acesse <strong>Database → Replication</strong> e habilite as tabelas <strong>obras</strong>, <strong>disciplinas</strong> e <strong>cronogramas_gravados</strong> para receber eventos em tempo real.</span>
+  </div>
+</section>
+
+<!-- ===== DEPLOY ===== -->
+<section class="section" id="section-deploy">
+  <div class="section-header">
+    <h1>▲ Deploy no Vercel</h1>
+    <p>Passo a passo completo para publicar o projeto online em minutos.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title green">Passo a Passo Completo</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Inicializar o projeto localmente</div>
+          <div class="code-block" style="margin-top:8px">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre>mkdir cronograma-macro && cd cronograma-macro
+npm init -y
+npm install @supabase/supabase-js
+npm install -D vite</pre>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Criar a estrutura de arquivos</div>
+          <div class="step-desc">Crie todos os arquivos conforme a estrutura mostrada na seção "Estrutura do Projeto".</div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <div class="step-content">
+          <div class="step-title">Configurar variáveis de ambiente locais</div>
+          <div class="code-block" style="margin-top:8px">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="cmt"># Criar arquivo .env.local na raiz do projeto</span>
+VITE_SUPABASE_URL=https://SEU_PROJETO.supabase.co
+VITE_SUPABASE_ANON_KEY=SUA_CHAVE_ANON_AQUI</pre>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">4</div>
+        <div class="step-content">
+          <div class="step-title">Testar localmente</div>
+          <div class="code-block" style="margin-top:8px">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre>npm run dev
+<span class="cmt"># Acesse http://localhost:3000</span></pre>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">5</div>
+        <div class="step-content">
+          <div class="step-title">Criar repositório no GitHub</div>
+          <div class="code-block" style="margin-top:8px">
+            <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre>git init
+git add .
+git commit -m "feat: cronograma macro v2 com supabase"
+git branch -M main
+git remote add origin https://github.com/SEU_USUARIO/cronograma-macro.git
+git push -u origin main</pre>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">6</div>
+        <div class="step-content">
+          <div class="step-title">Conectar ao Vercel</div>
+          <div class="step-desc">
+            Acesse <a href="https://vercel.com/new" target="_blank">vercel.com/new</a> → Importe o repositório do GitHub → O Vercel detecta automaticamente o Vite.
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">7</div>
+        <div class="step-content">
+          <div class="step-title">Configurar variáveis de ambiente no Vercel</div>
+          <div class="step-desc">
+            No painel do Vercel: <strong>Settings → Environment Variables</strong><br>
+            Adicione as mesmas variáveis do <code>.env.local</code>:<br>
+            <code>VITE_SUPABASE_URL</code> e <code>VITE_SUPABASE_ANON_KEY</code>
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">8</div>
+        <div class="step-content">
+          <div class="step-title">Deploy automático</div>
+          <div class="step-desc">
+            Clique em <strong>Deploy</strong>. A partir de agora, todo <code>git push</code> na branch <code>main</code> gera um novo deploy automaticamente.
+          </div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">9</div>
+        <div class="step-content">
+          <div class="step-title">Configurar domínio personalizado (opcional)</div>
+          <div class="step-desc">
+            No Vercel: <strong>Settings → Domains</strong> → Adicione seu domínio e configure o DNS conforme instruído.
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-title orange">Configurar Supabase Auth para o domínio de produção</div>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <div class="step-content">
+          <div class="step-title">Adicionar URL de redirecionamento</div>
+          <div class="step-desc">No Supabase: <strong>Authentication → URL Configuration</strong><br>
+          Site URL: <code>https://seu-projeto.vercel.app</code><br>
+          Redirect URLs: <code>https://seu-projeto.vercel.app/**</code></div>
+        </div>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <div class="step-content">
+          <div class="step-title">Desabilitar confirmação de e-mail (opcional para testes)</div>
+          <div class="step-desc">No Supabase: <strong>Authentication → Settings → Email Auth</strong> → Desmarque "Enable email confirmations" para facilitar testes iniciais.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ===== PERMISSÕES ===== -->
+<section class="section" id="section-permissoes">
+  <div class="section-header">
+    <h1>👥 Controle de Permissões</h1>
+    <p>Dois níveis de acesso: Administrador e Usuário Comum.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title purple">Matriz de Permissões</div>
+    <table class="info-table">
+      <thead>
+        <tr>
+          <th>Funcionalidade</th>
+          <th>Administrador</th>
+          <th>Usuário Comum</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Visualizar cronogramas</td><td class="perm-yes">✓ Sim</td><td class="perm-yes">✓ Sim</td></tr>
+        <tr><td>Criar obras</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+        <tr><td>Editar qualquer obra</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+        <tr><td>Editar disciplinas</td><td class="perm-yes">✓ Sim</td><td class="perm-yes">✓ Sim</td></tr>
+        <tr><td>Alterar status</td><td class="perm-yes">✓ Sim</td><td class="perm-yes">✓ Sim</td></tr>
+        <tr><td>Alterar datas</td><td class="perm-yes">✓ Sim</td><td class="perm-yes">✓ Sim</td></tr>
+        <tr><td>Registrar revisões</td><td class="perm-yes">✓ Sim</td><td class="perm-yes">✓ Sim</td></tr>
+        <tr><td>Excluir obras</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+        <tr><td>Gravar cronograma mensal</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+        <tr><td>Excluir cronogramas gravados</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+        <tr><td>Gerar PDF</td><td class="perm-yes">✓ Sim</td><td class="perm-yes">✓ Sim</td></tr>
+        <tr><td>Exportar JSON</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+        <tr><td>Importar JSON</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+        <tr><td>Visualizar histórico</td><td class="perm-yes">✓ Sim</td><td class="perm-yes">✓ Sim</td></tr>
+        <tr><td>Criar usuários</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+        <tr><td>Editar usuários</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+        <tr><td>Excluir usuários</td><td class="perm-yes">✓ Sim</td><td class="perm-no">✗ Não</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="card">
+    <div class="card-title purple">src/utils/permissions.js</div>
+    <div class="code-block">
+      <span class="code-lang">JS</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="cmt">/** Verificar permissão no frontend */</span>
+<span class="kw">export function</span> <span class="fn">can</span>(perfil, acao) {
+  <span class="kw">if</span> (!perfil) <span class="kw">return false</span>
+  <span class="kw">if</span> (perfil.role === <span class="str">'admin'</span>) <span class="kw">return true</span>
+
+  <span class="kw">const</span> permissoesUsuario = [
+    <span class="str">'visualizar_cronogramas'</span>,
+    <span class="str">'editar_disciplinas'</span>,
+    <span class="str">'alterar_status'</span>,
+    <span class="str">'alterar_datas'</span>,
+    <span class="str">'registrar_revisoes'</span>,
+    <span class="str">'gerar_pdf'</span>,
+    <span class="str">'visualizar_historico'</span>
+  ]
+
+  <span class="kw">return</span> permissoesUsuario.<span class="fn">includes</span>(acao)
+}
+
+<span class="cmt">/** Uso no componente:
+ *  if (!can(perfil, 'criar_obras')) {
+ *    showToast('Sem permissão', 'error')
+ *    return
+ *  }
+ */</span></pre>
+    </div>
+  </div>
+</section>
+
+<!-- ===== README ===== -->
+<section class="section" id="section-readme">
+  <div class="section-header">
+    <h1>📄 README.md</h1>
+    <p>Documentação completa para o repositório GitHub.</p>
+  </div>
+
+  <div class="card">
+    <div class="card-title green">README.md — Conteúdo Completo</div>
+    <div class="code-block">
+      <span class="code-lang">MD</span>
+      <button class="copy-btn" onclick="copyCode(this)">Copiar</button>
+<pre><span class="str"># 📊 Cronograma Macro — Projetos de Infraestrutura</span>
+
+Sistema web colaborativo para acompanhamento de cronogramas de projetos
+de infraestrutura, com banco de dados em nuvem, autenticação e
+sincronização em tempo real.
+
+<span class="str">## 🚀 Tecnologias</span>
+
+- **Frontend**: Vite + JavaScript ES Modules
+- **Banco de Dados**: Supabase (PostgreSQL)
+- **Autenticação**: Supabase Auth
+- **Tempo Real**: Supabase Realtime
+- **Deploy**: Vercel
+
+<span class="str">## 📋 Pré-requisitos</span>
+
+- Node.js 18+
+- Conta no [Supabase](https://supabase.com)
+- Conta no [Vercel](https://vercel.com)
+- Git
+
+<span class="str">## ⚙️ Instalação Local</span>
+
+```bash
+# 1. Clonar o repositório
+git clone https://github.com/SEU_USUARIO/cronograma-macro.git
+cd cronograma-macro
+
+# 2. Instalar dependências
+npm install
+
+# 3. Configurar variáveis de ambiente
+cp .env.example .env.local
+# Edite .env.local com suas credenciais do Supabase
+
+# 4. Executar localmente
+npm run dev
+# Acesse http://localhost:3000
+```
+
+<span class="str">## 🗄️ Configurar o Supabase</span>
+
+1. Crie um projeto em [supabase.com](https://supabase.com)
+2. Acesse **Database → SQL Editor**
+3. Execute os scripts na ordem:
+   - `sql/01_tabelas.sql` — Cria todas as tabelas
+   - `sql/02_rls.sql` — Configura as políticas de segurança
+   - `sql/03_seed.sql` — Insere dados iniciais
+4. Acesse **Authentication → Users → Invite User**
+   - Crie o primeiro usuário administrador
+5. Execute no SQL Editor:
+   ```sql
+   UPDATE perfis SET role = 'admin' WHERE email = 'admin@suaempresa.com.br';
+   ```
+6. Acesse **Database → Replication**
+   - Habilite as tabelas: `obras`, `disciplinas`, `cronogramas_gravados`
+
+<span class="str">## ▲ Deploy no Vercel</span>
+
+1. Faça push do projeto para o GitHub
+2. Acesse [vercel.com/new](https://vercel.com/new)
+3. Importe o repositório
+4. Configure as variáveis de ambiente:
+   - `VITE_SUPABASE_URL`
+   - `VITE_SUPABASE_ANON_KEY`
+5. Clique em **Deploy**
+
+A partir de agora, todo `git push` na branch `main` gera deploy automático.
+
+<span class="str">## 🔄 Atualizar o Sistema</span>
+
+```bash
+# Fazer alterações no código
+git add .
+git commit -m "feat: descrição da alteração"
+git push origin main
+# O Vercel faz o deploy automaticamente em ~1 minuto
+```
+
+Para alterações no banco de dados:
+1. Acesse o SQL Editor do Supabase
+2. Execute o script de migração
+3. Não é necessário novo deploy
+
+<span class="str">## 👥 Níveis de Acesso</span>
+
+| Role | Descrição |
+|------|-----------|
+| `admin` | Acesso total: criar, editar, excluir, gravar |
+| `usuario` | Acesso parcial: visualizar, editar disciplinas, gerar PDF |
+
+<span class="str">## 📁 Estrutura do Projeto</span>
+
+```
+src/
+├── supabase/client.js     ← Instância do Supabase
+├── services/              ← Comunicação com o banco
+├── pages/                 ← Páginas da aplicação
+├── components/            ← Componentes reutilizáveis
+└── utils/                 ← Funções auxiliares
+```
+
+<span class="str">## 🔐 Segurança</span>
+
+- Row Level Security (RLS) habilitado em todas as tabelas
+- Chaves de API nunca expostas no código
+- Variáveis de ambiente via `.env.local` (local) e Vercel (produção)
+- Service Role Key usada apenas em Edge Functions (servidor)
+
+<span class="str">## 📞 Suporte</span>
+
+Em caso de dúvidas, consulte:
+- [Documentação do Supabase](https://supabase.com/docs)
+- [Documentação do Vercel](https://vercel.com/docs)
+- [Documentação do Vite](https://vitejs.dev)</pre>
+    </div>
+  </div>
+</section>
+
+</main>
+</div>
+
+<script>
+function showSection(id) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const section = document.getElementById('section-' + id);
+  if (section) section.classList.add('active');
+  const navItem = document.querySelector(`[onclick="showSection('${id}')"]`);
+  if (navItem) navItem.classList.add('active');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function copyCode(btn) {
+  const block = btn.closest('.code-block');
+  const pre = block.querySelector('pre');
+  const text = pre.innerText || pre.textContent;
+  navigator.clipboard.writeText(text).then(() => {
+    const orig = btn.textContent;
+    btn.textContent = '✓ Copiado';
+    btn.style.color = '#22c55e';
+    setTimeout(() => {
+      btn.textContent = orig;
+      btn.style.color = '';
+    }, 2000);
+  }).catch(() => {
+    btn.textContent = 'Erro';
+    setTimeout(() => { btn.textContent = 'Copiar'; }, 2000);
+  });
+}
+</script>
+</body>
+</html>
